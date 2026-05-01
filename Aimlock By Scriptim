@@ -1,0 +1,83 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local mouse = player:GetMouse()
+
+-- ================= UI =================
+local gui = Instance.new("ScreenGui")
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(0, 170, 0, 50)
+button.Position = UDim2.new(0.5, -85, 0.85, 0)
+button.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+button.Text = "Aimlock Off"
+button.TextColor3 = Color3.new(1,1,1)
+button.Font = Enum.Font.GothamBold
+button.TextSize = 16
+button.Parent = gui
+
+-- Rounded corners
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = button
+
+-- Stroke
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 3
+stroke.Parent = button
+
+-- ================= Rainbow Animation =================
+local hue = 0
+
+RunService.RenderStepped:Connect(function(dt)
+	hue = (hue + dt * 0.2) % 1
+	stroke.Color = Color3.fromHSV(hue, 1, 1)
+end)
+
+-- ================= Aimlock =================
+local aimlock = false
+
+button.MouseButton1Click:Connect(function()
+	aimlock = not aimlock
+	button.Text = aimlock and "Aimlock On" or "Aimlock Off"
+end)
+
+-- Find closest player to mouse (ANY distance, but must be visible)
+local function getClosestPlayer()
+	local closest = nil
+	local shortestDist = math.huge
+
+	for _, plr in pairs(Players:GetPlayers()) do
+		if plr ~= player and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+			local pos, onScreen = camera:WorldToViewportPoint(plr.Character.HumanoidRootPart.Position)
+
+			if onScreen then
+				local dist = (Vector2.new(pos.X, pos.Y) - Vector2.new(mouse.X, mouse.Y)).Magnitude
+				
+				if dist < shortestDist then
+					shortestDist = dist
+					closest = plr
+				end
+			end
+		end
+	end
+
+	return closest
+end
+
+-- Lock camera
+RunService.RenderStepped:Connect(function()
+	if aimlock then
+		local target = getClosestPlayer()
+		
+		if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+			camera.CFrame = CFrame.new(
+				camera.CFrame.Position,
+				target.Character.HumanoidRootPart.Position
+			)
+		end
+	end
+end)
